@@ -73,7 +73,7 @@ pub struct DetectedHidDevice {
 /// version markers, etc. — not actual per-device serials).
 const NON_UNIQUE_SERIALS: &[&str] = &["Nuvoton"];
 
-fn is_non_unique_serial(s: &str) -> bool {
+pub(super) fn is_non_unique_serial(s: &str) -> bool {
     NON_UNIQUE_SERIALS.contains(&s) || s.starts_with("TL_LCDV")
 }
 

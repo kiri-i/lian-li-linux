@@ -275,8 +275,13 @@ impl ServiceManager {
                                 None => Err(anyhow::anyhow!("Not an LCD device")),
                             }
                         } else {
-                            open_hid_lcd_by_vid_pid(candidate.vid, candidate.pid, candidate.family)
-                                .map(LcdBackend::HidLcd)
+                            open_hid_lcd_by_vid_pid(
+                                candidate.vid,
+                                candidate.pid,
+                                candidate.family,
+                                Some(&candidate.device_id),
+                            )
+                            .map(LcdBackend::HidLcd)
                         }
                     }
                     _ => unreachable!(),

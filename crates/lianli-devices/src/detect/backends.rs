@@ -121,10 +121,15 @@ pub fn open_hid_lcd_device(
 /// Unlike `open_hid_lcd_device` (which requires a pre-enumerated `DetectedHidDevice`),
 /// this function handles the case where no hidraw node exists yet by performing
 /// USB reset + re-enumeration before retrying.
+///
+/// `target_device_id` selects a specific candidate when multiple devices share
+/// the same VID/PID (e.g. daisy-chained TL LCDs). When `None`, the first
+/// enumerated device is used.
 pub fn open_hid_lcd_by_vid_pid(
     vid: u16,
     pid: u16,
     family: DeviceFamily,
+    target_device_id: Option<&str>,
 ) -> Result<Box<dyn crate::traits::LcdDevice>> {
     let usb_device = find_usb_device(vid, pid);
 
@@ -132,7 +137,13 @@ pub fn open_hid_lcd_by_vid_pid(
         let api = HidApi::new().map_err(|e| anyhow::anyhow!("hidapi init: {e}"))?;
         let hid_devs = find_hid_devices_by_family(&api, family);
 
-        if let Some(det) = hid_devs.into_iter().next() {
+        let det = if let Some(target) = target_device_id {
+            hid_devs.into_iter().find(|d| d.device_id() == target)
+        } else {
+            hid_devs.into_iter().next()
+        };
+
+        if let Some(det) = det {
             match open_hid_lcd_device(&api, &det) {
                 Some(Ok(ctrl)) => return Ok(ctrl),
                 Some(Err(e)) if attempt < 3 => {
