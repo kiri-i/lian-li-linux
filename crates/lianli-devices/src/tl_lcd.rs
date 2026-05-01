@@ -327,7 +327,15 @@ impl LcdDevice for TlLcdDevice {
     }
 
     fn send_jpeg_frame(&mut self, jpeg_data: &[u8]) -> Result<()> {
-        self.send_sync_jpeg(jpeg_data)
+        // Streaming on this firmware (V1.01.06) only displays JPEGs sent via
+        // the static path (CMD_WRITE_JPG + ShowJpg mode). Frames pushed via
+        // CMD_WRITE_SYNC_JPG are silently ignored unless the LCD is first
+        // switched to ShowAppSync mode, and there is no public command set
+        // documented for that mode. Route streaming frames through the
+        // static path so sensor / video / custom render targets actually
+        // update their display. The per-frame ack is cheap at the typical
+        // 1 Hz sensor update rate.
+        self.send_static_frame(jpeg_data)
     }
 
     fn send_static_frame(&mut self, jpeg_data: &[u8]) -> Result<()> {
