@@ -1,0 +1,99 @@
+{
+  "default_fps": 30.0,
+  "hid_driver": "hidapi",
+  "lcds": [
+    {
+      "index": 0,
+      "type": "sensor",
+      "orientation": 0,
+      "update_interval_ms": 1000,
+      "sensor": {
+        "label": "GPU TEMP",
+        "unit": "C",
+        "source": { "type": "nvidia_gpu", "gpu_index": 0, "metric": "temp" },
+        "decimal_places": 0,
+        "value_font_size": 120,
+        "unit_font_size": 76,
+        "label_font_size": 68,
+        "value_offset": -10,
+        "unit_offset": 75,
+        "label_offset": -85,
+        "gauge_start_angle": 90,
+        "gauge_sweep_angle": 330,
+        "gauge_outer_radius": 180,
+        "gauge_thickness": 30,
+        "gauge_ranges": [
+          { "max": null, "color": [255, 80, 200], "alpha": 255 }
+        ]
+      }
+    },
+    {
+      "index": 1,
+      "type": "sensor",
+      "orientation": 0,
+      "update_interval_ms": 1000,
+      "sensor": {
+        "label": "GPU LOAD",
+        "unit": "%",
+        "source": { "type": "nvidia_gpu", "gpu_index": 0, "metric": "usage" },
+        "decimal_places": 0,
+        "value_font_size": 120,
+        "unit_font_size": 76,
+        "label_font_size": 68,
+        "value_offset": -10,
+        "unit_offset": 75,
+        "label_offset": -85,
+        "gauge_start_angle": 90,
+        "gauge_sweep_angle": 330,
+        "gauge_outer_radius": 180,
+        "gauge_thickness": 30,
+        "gauge_ranges": [
+          { "max": null, "color": [255, 80, 200], "alpha": 255 }
+        ]
+      }
+    },
+    {
+      "index": 2,
+      "type": "sensor",
+      "orientation": 0,
+      "update_interval_ms": 1000,
+      "sensor": {
+        "label": "CPU LOAD",
+        "unit": "%",
+        "source": { "type": "cpu_usage" },
+        "decimal_places": 0,
+        "value_font_size": 120,
+        "unit_font_size": 76,
+        "label_font_size": 68,
+        "value_offset": -10,
+        "unit_offset": 75,
+        "label_offset": -85,
+        "gauge_start_angle": 90,
+        "gauge_sweep_angle": 330,
+        "gauge_outer_radius": 180,
+        "gauge_thickness": 30,
+        "gauge_ranges": [
+          { "max": null, "color": [255, 80, 200], "alpha": 255 }
+        ]
+      }
+    }
+  ],
+  "fan_curves": [
+    {
+      "name": "gpu-pressure",
+      "temp_command": "/home/kiri/temp/fan/sensor-pressure.sh",
+      "curve": [[32, 20], [50, 32], [65, 45], [75, 50]]
+    }
+  ],
+  "fans": {
+    "speeds": [
+      {
+        "device_id": "hid:0416:7372:3-10.4.3",
+        "speeds": ["gpu-pressure", 0, 0, 0]
+      }
+    ],
+    "update_interval_ms": 1000
+  },
+  "rgb": null,
+  "aio": {}
+}

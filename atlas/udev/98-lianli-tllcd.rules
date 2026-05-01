@@ -1,0 +1,5 @@
+# Local fix: TL LCD module (04fc:7393) hidraw access
+# Upstream sgtaziz/lian-li-linux 99-lianli.rules ships USB-layer MODE=0666 for
+# 04fc:7393 but no hidraw-layer rule, so /dev/hidrawN nodes for the LCD modules
+# stay root-only and the daemon hits permission denied when opening them.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="04fc", ATTRS{idProduct}=="7393", MODE="0666"

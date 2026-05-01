@@ -1,0 +1,23 @@
+{
+  "default_fps": 30.0,
+  "hid_driver": "hidapi",
+  "lcds": [],
+  "fan_curves": [
+    {
+      "name": "gpu-curve",
+      "temp_source": { "type": "nvidia_gpu", "gpu_index": 0, "metric": "temp" },
+      "curve": [[40, 25], [55, 35], [70, 50], [80, 75], [88, 100]]
+    }
+  ],
+  "fans": {
+    "speeds": [
+      {
+        "device_id": "hid:0416:7372:3-10.4.3",
+        "speeds": ["gpu-curve", 0, 0, 0]
+      }
+    ],
+    "update_interval_ms": 1000
+  },
+  "rgb": null,
+  "aio": {}
+}

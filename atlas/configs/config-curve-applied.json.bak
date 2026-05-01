@@ -1,0 +1,23 @@
+{
+  "default_fps": 30.0,
+  "hid_driver": "hidapi",
+  "lcds": [],
+  "fan_curves": [
+    {
+      "name": "gpu-pressure",
+      "temp_command": "/home/kiri/temp/fan/sensor-pressure.sh",
+      "curve": [[32, 20], [50, 32], [65, 45], [75, 50]]
+    }
+  ],
+  "fans": {
+    "speeds": [
+      {
+        "device_id": "hid:0416:7372:3-10.4.3",
+        "speeds": ["gpu-pressure", 0, 0, 0]
+      }
+    ],
+    "update_interval_ms": 1000
+  },
+  "rgb": null,
+  "aio": {}
+}
