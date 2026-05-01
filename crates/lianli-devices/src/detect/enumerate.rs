@@ -1,4 +1,4 @@
-use super::{DetectedDevice, DetectedHidDevice};
+use super::{is_non_unique_serial, DetectedDevice, DetectedHidDevice};
 use anyhow::Result;
 use hidapi::HidApi;
 use lianli_shared::device_id::{uses_hid, DeviceFamily, UsbId, KNOWN_DEVICES};
@@ -6,18 +6,28 @@ use rusb::{Device, GlobalContext};
 use std::collections::HashSet;
 use tracing::debug;
 
-/// Look up the USB port path for a device by VID/PID. Returns e.g. "1-5.3"
-/// (bus-port topology), stable across reboots.
-pub(super) fn usb_port_path(vid: u16, pid: u16) -> Option<String> {
-    let devices = rusb::devices().ok()?;
-    for device in devices.iter() {
-        let desc = device.device_descriptor().ok()?;
-        if desc.vendor_id() == vid && desc.product_id() == pid {
-            let bus = device.bus_number();
-            let ports = device.port_numbers().ok()?;
-            if !ports.is_empty() {
-                let parts: Vec<String> = ports.iter().map(|p| p.to_string()).collect();
-                return Some(format!("{}-{}", bus, parts.join(".")));
+/// Derive the USB port path of the device that owns a given hidraw node.
+///
+/// Walks `/sys/class/hidraw/<name>` up the device tree until it finds the
+/// USB device directory (named like `<bus>-<port>[.<port>...]`). This is
+/// the per-device equivalent of the old `usb_port_path(vid, pid)` helper,
+/// which returned the first matching device for a VID/PID and therefore
+/// collapsed daisy-chained devices (e.g. TL LCDs all reporting iSerial
+/// `TL_LCDV0.1`) onto the same identifier.
+pub(super) fn port_path_from_hidraw_path(hidraw_path: &std::ffi::CStr) -> Option<String> {
+    let path_str = hidraw_path.to_str().ok()?;
+    let hidraw_name = std::path::Path::new(path_str).file_name()?.to_str()?;
+    let sys_path = std::path::Path::new("/sys/class/hidraw").join(hidraw_name);
+    let canon = std::fs::canonicalize(&sys_path).ok()?;
+    // canon resembles:
+    //   /sys/devices/.../usb3/3-10/3-10.3/3-10.3.1/3-10.3.1:1.0/0003:VID:PID.NNNN/hidraw/hidrawN
+    // The USB device directory has the form `<bus>-<port>[.<port>...]` —
+    // it contains '-' but no ':' (interface dirs are `:I.A`, HID dirs are
+    // `0003:VID:PID.NNNN`).
+    for ancestor in canon.ancestors() {
+        if let Some(name) = ancestor.file_name().and_then(|n| n.to_str()) {
+            if name.contains('-') && !name.contains(':') {
+                return Some(name.to_string());
             }
         }
     }
@@ -100,8 +110,22 @@ pub fn enumerate_hid_devices(api: &HidApi) -> Vec<DetectedHidDevice> {
                     continue;
                 }
             } else {
+                // No usage page filter — deduplicate to avoid opening
+                // multiple HID interfaces of the same physical device.
+                // When the serial is non-unique (empty, or known shared
+                // across daisy-chained devices like TL LCDs whose iSerial
+                // is always `TL_LCDV0.1`), fall back to the hidraw path
+                // so each chained device is enumerated separately.
                 let serial_str = dev_info.serial_number().unwrap_or("").to_string();
-                let dedup_key = (vid, pid, serial_str);
+                let dedup_key = if serial_str.is_empty() || is_non_unique_serial(&serial_str) {
+                    (
+                        vid,
+                        pid,
+                        format!("path:{}", dev_info.path().to_string_lossy()),
+                    )
+                } else {
+                    (vid, pid, serial_str)
+                };
                 if !seen.insert(dedup_key) {
                     continue;
                 }
@@ -119,13 +143,15 @@ pub fn enumerate_hid_devices(api: &HidApi) -> Vec<DetectedHidDevice> {
                 serial
             );
 
+            let hid_path = dev_info.path().to_owned();
+            let usb_port_path = port_path_from_hidraw_path(&hid_path);
             found.push(DetectedHidDevice {
                 family: entry.family,
                 name: entry.name,
                 vid,
                 pid,
-                path: dev_info.path().to_owned(),
-                usb_port_path: usb_port_path(vid, pid),
+                path: hid_path,
+                usb_port_path,
                 serial,
             });
         }
