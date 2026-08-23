@@ -51,6 +51,21 @@ impl LcdBackend {
             _ => self.send_frame(wireless, builder, frame),
         }
     }
+
+    /// Apply brightness and/or hardware rotation if the backend supports it.
+    /// Pass both together (rather than two separate calls) — some drivers
+    /// bundle both fields into one command and would otherwise clobber
+    /// whichever field isn't passed back to a stale default.
+    pub(super) fn apply_display_settings(
+        &self,
+        brightness: Option<u8>,
+        rotation_degrees: Option<u16>,
+    ) -> anyhow::Result<()> {
+        match self {
+            Self::HidLcd(d) => d.apply_display_settings(brightness, rotation_degrees),
+            _ => Ok(()),
+        }
+    }
 }
 
 enum LcdThreadMsg {

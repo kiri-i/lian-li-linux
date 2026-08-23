@@ -365,6 +365,24 @@ impl LcdDevice for TlLcdDevice {
         Ok(())
     }
 
+    /// `set_brightness`/`set_rotation` each bundle both fields into one
+    /// LCD_CONTROL command, using `self.brightness`/`self.rotation` (fixed at
+    /// construction, never updated) as the unspecified field — calling them
+    /// independently silently resets whichever field wasn't targeted. Send
+    /// both together in one command instead.
+    fn apply_display_settings(&self, brightness: Option<u8>, rotation_degrees: Option<u16>) -> Result<()> {
+        let brightness = brightness.unwrap_or(self.brightness).min(100);
+        let rotation = rotation_degrees.map(ScreenRotation::from_degrees).unwrap_or(self.rotation);
+        let mut payload = [0u8; 11];
+        payload[0] = LcdControlMode::LcdSetting as u8;
+        payload[4] = brightness;
+        payload[5] = 30;
+        payload[6] = rotation as u8;
+        self.send_command_with_response(CMD_LCD_CONTROL, &payload)?;
+        debug!("LCD settings applied: brightness={brightness}, rotation={rotation:?}");
+        Ok(())
+    }
+
     fn initialize(&mut self) -> Result<()> {
         if self.initialized {
             return Ok(());

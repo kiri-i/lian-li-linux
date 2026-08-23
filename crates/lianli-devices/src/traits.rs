@@ -55,6 +55,22 @@ pub trait LcdDevice: Send + Sync {
     }
     fn set_brightness(&self, brightness: u8) -> Result<()>;
     fn set_rotation(&self, degrees: u16) -> Result<()>;
+    /// Apply brightness and/or rotation together. Some drivers (e.g. TL LCD)
+    /// send both in a single hardware command that always includes both
+    /// fields, so calling `set_brightness`/`set_rotation` independently can
+    /// silently clobber the other field back to a stale default. Callers that
+    /// need to change (or preserve) both should use this instead of calling
+    /// the two setters back-to-back. The default impl falls back to the
+    /// independent setters for drivers where this isn't a concern.
+    fn apply_display_settings(&self, brightness: Option<u8>, rotation_degrees: Option<u16>) -> Result<()> {
+        if let Some(b) = brightness {
+            self.set_brightness(b)?;
+        }
+        if let Some(r) = rotation_degrees {
+            self.set_rotation(r)?;
+        }
+        Ok(())
+    }
     fn initialize(&mut self) -> Result<()>;
     fn check_and_recover_lcd(&mut self) -> Result<()> {
         Ok(())

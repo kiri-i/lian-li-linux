@@ -39,6 +39,20 @@ pub struct LcdConfig {
     pub template_id: Option<String>,
     #[serde(default)]
     pub smooth_edges: Option<bool>,
+    /// Panel brightness, 0-100. `None` leaves the hardware's current/default
+    /// brightness untouched (most drivers default to 50 on attach).
+    #[serde(default)]
+    pub brightness: Option<u8>,
+    /// Hardware panel rotation in degrees (0/90/180/270), sent via the
+    /// device's native rotation command. This is independent of `orientation`
+    /// (which only rotates the rendered image in software) — some panels are
+    /// physically mounted rotated and need the hardware told so directly.
+    /// `None` leaves the hardware's current rotation untouched at runtime,
+    /// but note some drivers (e.g. TL LCD) reset to 0 on every re-attach
+    /// regardless, since they don't read back hardware state — set this
+    /// explicitly if the panel is mounted rotated.
+    #[serde(default)]
+    pub hw_rotation: Option<u16>,
 }
 
 impl LcdConfig {

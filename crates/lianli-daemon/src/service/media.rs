@@ -214,6 +214,17 @@ impl ServiceManager {
                         // some firmware in a bad state.
                         existing.swap_media(Arc::clone(&asset), self.tx.clone());
                         existing.key = cfg_key;
+                        if device_cfg.brightness.is_some() || device_cfg.hw_rotation.is_some() {
+                            if let Err(e) = existing
+                                .lcd
+                                .apply_display_settings(device_cfg.brightness, device_cfg.hw_rotation)
+                            {
+                                warn!(
+                                    "[devices] LCD[{}] failed to apply display settings: {e}",
+                                    device_cfg.device_id()
+                                );
+                            }
+                        }
                         new_targets.insert(cfg_idx, existing);
                         if let Some(ref tx) = self.tx {
                             tx.send(DaemonEvent::FrameFinished { asset }).ok();
@@ -295,6 +306,16 @@ impl ServiceManager {
                             candidate.device_id,
                             device_cfg.orientation
                         );
+                        if device_cfg.brightness.is_some() || device_cfg.hw_rotation.is_some() {
+                            if let Err(e) =
+                                lcd.apply_display_settings(device_cfg.brightness, device_cfg.hw_rotation)
+                            {
+                                warn!(
+                                    "[devices] LCD[{}] failed to apply display settings: {e}",
+                                    device_cfg.device_id()
+                                );
+                            }
+                        }
                         let target = ActiveTarget::new(
                             cfg_idx,
                             cfg_key,
